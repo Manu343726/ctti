@@ -26,13 +26,47 @@ namespace pretty_function
 template<typename T>
 constexpr ctti::detail::cstring type()
 {
-    return {CTTI_PRETTY_FUNCTION};
+    // 为不同编译器添加解析结果的合法性校验逻辑
+    constexpr auto str = ctti::detail::cstring{CTTI_PRETTY_FUNCTION};
+    
+    // 检查字符串是否包含预期的前缀和后缀
+    constexpr bool has_prefix = str.pad(0, str.size() - CTTI_TYPE_PRETTY_FUNCTION_LEFT) == 
+                                ctti::detail::cstring{CTTI_TYPE_PRETTY_FUNCTION_PREFIX};
+    constexpr bool has_suffix = str.pad(str.size() - CTTI_TYPE_PRETTY_FUNCTION_RIGHT, 0) == 
+                                ctti::detail::cstring{CTTI_TYPE_PRETTY_FUNCTION_SUFFIX};
+    
+    // 如果解析结果无效，返回默认安全值
+    if constexpr (has_prefix && has_suffix)
+    {
+        return str.pad(CTTI_TYPE_PRETTY_FUNCTION_LEFT, CTTI_TYPE_PRETTY_FUNCTION_RIGHT);
+    }
+    else
+    {
+        return ctti::detail::cstring{"unknown_type"};
+    }
 }
 
 template<typename T, T Value>
 constexpr ctti::detail::cstring value()
 {
-    return {CTTI_PRETTY_FUNCTION};
+    // 为不同编译器添加解析结果的合法性校验逻辑
+    constexpr auto str = ctti::detail::cstring{CTTI_PRETTY_FUNCTION};
+    
+    // 检查字符串是否包含预期的前缀和后缀
+    constexpr bool has_prefix = str.pad(0, str.size() - CTTI_VALUE_PRETTY_FUNCTION_LEFT) == 
+                                ctti::detail::cstring{CTTI_VALUE_PRETTY_FUNCTION_PREFIX};
+    constexpr bool has_suffix = str.pad(str.size() - CTTI_VALUE_PRETTY_FUNCTION_RIGHT, 0) == 
+                                ctti::detail::cstring{CTTI_VALUE_PRETTY_FUNCTION_SUFFIX};
+    
+    // 如果解析结果无效，返回默认安全值
+    if constexpr (has_prefix && has_suffix)
+    {
+        return str.pad(CTTI_VALUE_PRETTY_FUNCTION_LEFT, CTTI_VALUE_PRETTY_FUNCTION_RIGHT);
+    }
+    else
+    {
+        return ctti::detail::cstring{"unknown_value"};
+    }
 }
 
 }

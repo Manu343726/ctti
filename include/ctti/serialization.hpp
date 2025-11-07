@@ -26,6 +26,24 @@ void deserialize(Reader reader, T& value);
 
 namespace detail
 {
+    // 空指针检测模板特化
+    template<typename T>
+    struct serialize<T*, false, true>
+    {
+        template<typename Writer>
+        static void apply(Writer& writer, const T* value)
+        {
+            if(value == nullptr)
+            {
+                writer.raw_value("nullptr");
+            }
+            else
+            {
+                writer.value(*value);
+            }
+        }
+    };
+
     template<typename T, bool IsEnum = std::is_enum<T>(), bool EmptyModel = ctti::meta::list_size<ctti::get_model<T>>() == 0>
     struct serialize
     {
@@ -324,7 +342,23 @@ struct json_formatter
 
         for(std::size_t i = 0; i < vector.size(); ++i)
         {
-            ctti::serialization::serialize(*this, out, vector[i]);
+            // 检查指针类型元素是否为空
+            using ElementType = typename std::remove_pointer<T>::type;
+            if constexpr (std::is_pointer_v<T>)
+            {
+                if(vector[i] == nullptr)
+                {
+                    out.write("nullptr");
+                }
+                else
+                {
+                    ctti::serialization::serialize(*this, out, *vector[i]);
+                }
+            }
+            else
+            {
+                ctti::serialization::serialize(*this, out, vector[i]);
+            }
 
             if(i + 1 < vector.size())
             {
@@ -342,7 +376,23 @@ struct json_formatter
 
         for(std::size_t i = 0; i < array.size(); ++i)
         {
-            ctti::serialization::serialize(*this, out, array[i]);
+            // 检查指针类型元素是否为空
+            using ElementType = typename std::remove_pointer<T>::type;
+            if constexpr (std::is_pointer_v<T>)
+            {
+                if(array[i] == nullptr)
+                {
+                    out.write("nullptr");
+                }
+                else
+                {
+                    ctti::serialization::serialize(*this, out, *array[i]);
+                }
+            }
+            else
+            {
+                ctti::serialization::serialize(*this, out, array[i]);
+            }
 
             if(i + 1 < array.size())
             {
@@ -362,9 +412,45 @@ struct json_formatter
         for(const auto& keyValue : map)
         {
             out.write("{");
-            ctti::serialization::serialize(*this, out, keyValue.first);
+            
+            // 检查键是否为指针类型并处理空指针
+            using KeyType = typename std::remove_pointer<Key>::type;
+            if constexpr (std::is_pointer_v<Key>)
+            {
+                if(keyValue.first == nullptr)
+                {
+                    out.write("nullptr");
+                }
+                else
+                {
+                    ctti::serialization::serialize(*this, out, *keyValue.first);
+                }
+            }
+            else
+            {
+                ctti::serialization::serialize(*this, out, keyValue.first);
+            }
+            
             out.write(": ");
-            ctti::serialization::serialize(*this, out, keyValue.second);
+            
+            // 检查值是否为指针类型并处理空指针
+            using ValueType = typename std::remove_pointer<Value>::type;
+            if constexpr (std::is_pointer_v<Value>)
+            {
+                if(keyValue.second == nullptr)
+                {
+                    out.write("nullptr");
+                }
+                else
+                {
+                    ctti::serialization::serialize(*this, out, *keyValue.second);
+                }
+            }
+            else
+            {
+                ctti::serialization::serialize(*this, out, keyValue.second);
+            }
+            
             out.write("}");
 
             if(i + 1 < map.size())
@@ -397,7 +483,24 @@ private:
         template<typename T, std::size_t Index>
         void operator()(ctti::meta::identity<T>, ctti::meta::size_t<Index>) const
         {
-            ctti::serialization::serialize(*self, *out, std::get<Index>(*tuple));
+            // 检查元组元素是否为指针类型并处理空指针
+            using ElementType = typename std::remove_pointer<T>::type;
+            if constexpr (std::is_pointer_v<T>)
+            {
+                const T& element = std::get<Index>(*tuple);
+                if(element == nullptr)
+                {
+                    out->write("nullptr");
+                }
+                else
+                {
+                    ctti::serialization::serialize(*self, *out, *element);
+                }
+            }
+            else
+            {
+                ctti::serialization::serialize(*self, *out, std::get<Index>(*tuple));
+            }
 
             if(Index + 1 < sizeof...(Ts))
             {
@@ -480,7 +583,10 @@ struct json_reader
     template<typename T>
     ctti::meta::enable_if_t<ctti::has_model<T>::value> value(T& value)
     {
-        ctti::serialization::deserialize(json_reader(*_current_object), value);
+        // 直接使用模型反序列化，避免无限递归
+        ctti::model_t<T> model;
+        model.tie(value);
+        model.deserialize(*this);
     }
 
     template<typename T>

@@ -209,6 +209,16 @@ template<typename Symbol, typename T, typename... Args>
 constexpr const typename Symbol::template value_type<T>& get_member_value(const T& object, Args&&... args)
 {
     static_assert(Symbol::template is_member_of<T>(), "not a member of the class");
+    // 检查对象指针是否为空
+    if constexpr (std::is_pointer_v<T>)
+    {
+        if(object == nullptr)
+        {
+            // 返回类型的默认值
+            static typename Symbol::template value_type<T> default_value;
+            return default_value;
+        }
+    }
     return ctti::detail::member_traits_get(object, Symbol::template get_member<T>(), std::forward<Args>(args)...);
 }
 
@@ -217,6 +227,16 @@ typename Symbol::template value_type<T>&
 get_member_value(T& object, Args&&... args)
 {
     static_assert(Symbol::template is_member_of<T>(), "not a member of the class");
+    // 检查对象指针是否为空
+    if constexpr (std::is_pointer_v<T>)
+    {
+        if(object == nullptr)
+        {
+            // 返回类型的默认值
+            static typename Symbol::template value_type<T> default_value;
+            return default_value;
+        }
+    }
     return ctti::detail::member_traits_get(object, Symbol::template get_member<T>(), std::forward<Args>(args)...);
 }
 

@@ -18,6 +18,11 @@ namespace ctti
         // FNV-1a 64 bit hash
         constexpr hash_t fnv1a_hash(std::size_t n, const char *str, hash_t hash = fnv_basis)
         {
+            // 处理空指针和空字符串
+            if(str == nullptr || n == 0)
+            {
+                return fnv_basis; // 返回预设哈希值
+            }
             return n > 0 ? fnv1a_hash(n - 1, str + 1, (hash ^ *str) * fnv_prime) : hash;
         }
 
@@ -25,6 +30,22 @@ namespace ctti
         constexpr hash_t fnv1a_hash(const char (&array)[N])
         {
             return fnv1a_hash(N - 1, &array[0]);
+        }
+
+        // 处理空指针的特化版本
+        constexpr hash_t fnv1a_hash(const char *str)
+        {
+            if(str == nullptr)
+            {
+                return fnv_basis;
+            }
+            return fnv1a_hash(length(str), str);
+        }
+
+        // 辅助函数：计算字符串长度
+        constexpr std::size_t length(const char *str)
+        {
+            return str == nullptr ? 0 : (*str ? 1 + length(str + 1) : 0);
         }
     }
 }
